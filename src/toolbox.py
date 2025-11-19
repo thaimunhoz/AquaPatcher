@@ -12,9 +12,13 @@ def _create_water_mask(swir: xr.DataArray, green: xr.DataArray) -> xr.DataArray:
     }
 
     swir_mask = swir < WATER_THRESHOLDS['swir']
-    mndwi = (green - swir) / (green + swir)
+
+    denominator = green + swir
+    safe_denominator = xr.where(denominator == 0, np.nan, denominator)
+    mndwi = (green - swir) / safe_denominator
     mndwi_mask = mndwi > WATER_THRESHOLDS['mndwi']
-    return mndwi_mask
+
+    return (mndwi_mask & swir_mask).fillna(False)
 
 def _find_band_file(band_paths, band_key: str):
     """Helper method to find band files based on band key."""
@@ -83,4 +87,4 @@ def read_images(img_path: str, bands_name):
         attrs=cloud_mask.attrs
     ) # Set as nan the cloud/shadow pixels, and 0 the others.
 
-    return xda_green,xda_swir, cloud_mask
+    return xda_green, xda_swir, cloud_mask
